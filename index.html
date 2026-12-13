@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roman image pipeline</title>
+<meta name="claude:search" content="An interactive simulator of how the Nancy Grace Roman Space Telescope builds one picture: 18 infrared detectors, dithering to fill chip gaps, eight filters, distortion correction and colour mapping. Adjust parameters in a sidebar, read values in a status bar and log, and watch a simulated star field update. Looks like a plain gray desktop astronomy tool, similar to image viewers such as DS9.">
+<style>
+:root{color-scheme:dark;--bg:#1c1d20;--ch:#2a2b2f;--p:#2f3034;--ln:#151618;--hl:#3c3d42;--ink:#dcdcde;--mu:#9a9ba2;--sel:#3b78d8;--ac:#e0603a;--sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sys);overflow-x:clip}
+p{margin:0 0 8px}
+a{color:#7fb0ff}
+table{border-collapse:collapse;width:100%}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ch);border-bottom:1px solid var(--ln);padding:6px 12px}
+.tb b{font-size:14px}
+.tb .mu{font-size:13px}
+.tabs{display:flex;overflow-x:auto;border:1px solid var(--ln);border-radius:4px}
+.tabs button{flex:none;border:0;border-right:1px solid var(--ln);border-radius:0;background:#36373c}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-current=step]{background:var(--sel);color:#fff}
+.sp{flex:1}
+button{min-height:30px;padding:0 11px;border:1px solid #121315;border-radius:4px;background:linear-gradient(#46474d,#3a3b40);color:var(--ink);font:13px var(--sys);cursor:pointer}
+button:hover{background:linear-gradient(#4d4e55,#404147)}
+button:active{background:#333438}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;border-bottom:1px solid var(--ln)}
+@media(max-width:960px){.app{grid-template-columns:minmax(0,1fr)}}
+.vp{background:#121315;padding:10px;display:flex;flex-direction:column;gap:0}
+.cvw{position:relative}
+#cv{display:block;width:100%;aspect-ratio:1000/600;background:#000;border:1px solid #000}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
+.sb{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:var(--ch);border:1px solid var(--ln);border-top:0;padding:4px 8px;font:13px var(--mono);color:var(--mu);font-variant-numeric:tabular-nums}
+.sb span{white-space:nowrap}
+.sb .r{margin-left:auto}
+#legend{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font:13px var(--sys)}
+#legend i{display:inline-block;width:14px;height:11px}
+.nav{display:flex;gap:6px;margin-top:8px}
+aside{background:var(--p);border-left:1px solid var(--ln)}
+@media(max-width:960px){aside{border-left:0;border-top:1px solid var(--ln)}}
+.sh{background:var(--ch);border-block:1px solid var(--ln);padding:4px 10px;font-weight:600;font-size:13px;margin-top:-1px}
+.sc{padding:8px 10px 10px}
+.kv td{padding:3px 0;border-bottom:1px solid var(--hl);font-variant-numeric:tabular-nums}
+.kv td:last-child{text-align:right}
+.kv tr:last-child td{border-bottom:0}
+.mu{color:var(--mu)}
+.notes{color:#c4c5ca}
+.notes ul{margin:0;padding-left:16px}
+.notes li{margin-bottom:4px}
+.f{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:2px 0}
+.f output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--sel)}
+input[type=checkbox],input[type=radio]{accent-color:var(--sel);width:16px;height:16px;margin:0}
+label.c{display:flex;gap:7px;align-items:center;min-height:28px;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.trk{position:relative;height:12px;background:#1b1c1f;border:1px solid var(--ln)}
+.trk i{position:absolute;top:1px;bottom:1px}
+.vis{background:linear-gradient(90deg,#7a3cff,#2f6bff,#22c3c9,#4fd34f,#f2e23a,#ff8a2a,#ff2d2d)}
+.sens td{padding:3px 0}
+.sens td:first-child{width:112px}
+.ft th{text-align:left;font-weight:600;color:var(--mu);font-size:13px;padding:2px 4px;border-bottom:1px solid var(--hl)}
+.ft td{padding:2px 4px;border-bottom:1px solid var(--hl);font-variant-numeric:tabular-nums}
+.ft tr.sel td{background:#26446f}
+.ft td:first-child{width:24px}
+.ft td:last-child{width:38%}
+.lnk{background:none;border:0;padding:0 2px;min-height:24px;color:var(--ink);font-weight:600}
+.lnk:hover{background:none;text-decoration:underline}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}
+.tile{display:grid;gap:2px;font-size:13px;cursor:pointer;background:#26272b;border:1px solid var(--ln);padding:3px}
+.tile canvas{width:100%;aspect-ratio:5/3;background:#000}
+.tile div{display:flex;justify-content:space-between;align-items:center}
+.tile input{width:34px;height:20px;border:0;padding:0;background:none;cursor:pointer}
+#g72{display:grid;grid-template-columns:42px repeat(9,minmax(0,1fr));gap:2px;font-size:13px;color:var(--mu)}
+#g72 .gh{text-align:center}
+.cell{aspect-ratio:1;background:#232428;opacity:.4}
+.cell.u{opacity:1;outline:1px solid #45464c}
+.cell.on{background:var(--c);outline:0}
+#log{height:150px;overflow:auto;background:#16171a;font:13px/1.5 var(--mono);color:#b9bac0;padding:6px 8px;border-top:1px solid var(--ln)}
+#log div{white-space:pre-wrap}
+.ref{padding:14px max(12px,2vw) 24px;max-width:1300px}
+.ref h2{font-size:15px;margin:0 0 8px}
+.rt th{text-align:left;color:var(--mu);font-weight:600;font-size:13px;border-bottom:1px solid var(--hl);padding:4px 8px}
+.rt td{border-bottom:1px solid #2c2d31;padding:5px 8px;vertical-align:top}
+.rt td:first-child{white-space:nowrap;color:var(--mu)}
+.rt td:last-child{white-space:nowrap}
+.foot{color:var(--mu);font-size:13px;margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--hl)}.stack td{display:flow-root;border:0!important;padding:2px 0!important;padding-inline-start:7em!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mu)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+
+<div class="tb">
+ <b>Roman WFI image pipeline sim</b>
+ <div class="tabs" id="steps"><button type="button">Detectors</button><button type="button">Dither</button><button type="button">Filters</button><button type="button">Astrometry</button><button type="button">Color</button><button type="button">Composite</button></div>
+ <span class="sp"></span>
+ <span class="mu">simulated data</span>
+ <button id="fs" type="button">Full screen</button>
+</div>
+
+<div class="app">
+ <div class="vp">
+  <div class="cvw"><canvas id="cv" aria-label="Simulated view of the Roman detector array and sky"></canvas><div id="load">generating sky model...</div></div>
+  <div class="sb" id="sb"><span id="sbx">x -</span><span id="sby">y -</span><span id="sbs">SCA -</span><span id="sbd">depth -</span><span id="sbv">value -</span><span class="r" id="legend"></span></div>
+  <div class="nav"><button id="prev" type="button">Prev</button><button id="next" type="button">Next</button><span class="mu" style="align-self:center;font-size:13px">arrow keys also work</span></div>
+ </div>
+
+ <aside>
+  <div class="pane" id="p0">
+   <div class="sh">Parameters</div>
+   <div class="sc"><label class="c"><input type="checkbox" id="sky" checked> Show sky through detectors</label></div>
+   <div class="sh">Focal plane</div>
+   <div class="sc"><table class="kv">
+    <tr><td>Detectors (SCAs)</td><td>18 × H4RG-10</td></tr>
+    <tr><td>Format</td><td>4096 × 4096 px</td></tr>
+    <tr><td>Pixel pitch</td><td>10 µm</td></tr>
+    <tr><td>Total pixels</td><td>301,989,888</td></tr>
+    <tr><td>Plate scale</td><td>0.11 arcsec/px</td></tr>
+    <tr><td>Field of view</td><td>0.281 deg²</td></tr>
+    <tr><td>Material</td><td>HgCdTe</td></tr>
+    <tr><td>Wavelength</td><td>0.48 – 2.3 µm</td></tr>
+    <tr><td>Selected SCA</td><td id="chip">hover to select</td></tr>
+   </table></div>
+   <div class="sh">Spectral response (0.4 – 2.4 µm)</div>
+   <div class="sc"><table class="sens">
+    <tr><td>Human eye</td><td><div class="trk"><i class="vis" style="left:0;width:17.5%"></i></div></td></tr>
+    <tr><td>Phone (Si + IR cut)</td><td><div class="trk"><i style="left:0;width:15%;background:#8f99c4"></i></div></td></tr>
+    <tr><td>Roman WFI</td><td><div class="trk"><i style="left:4%;width:91%;background:var(--ac)"></i></div></td></tr>
+   </table></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>Same idea as a phone camera sensor, but HgCdTe instead of silicon, so it stays sensitive well into the infrared.</li>
+    <li>Largest infrared detector array built to date.</li>
+    <li>SCAs are physically separated to survive launch vibration and thermal cycling. Result: a single exposure has gaps.</li>
+   </ul></div>
+  </div>
+
+  <div class="pane" id="p1" hidden>
+   <div class="sh">Parameters</div>
+   <div class="sc">
+    <div class="f"><label for="np">Pointings</label><input type="range" id="np" min="1" max="9" step="1" value="3"><output id="npo">3</output></div>
+    <div class="f"><label for="tx">Exposure</label><input type="range" id="tx" min="60" max="900" step="60" value="60"><output id="txo">60 s</output></div>
+    <div class="f"><span>View</span><span style="display:flex;gap:12px"><label class="c"><input type="radio" name="vm" value="img" checked> image</label><label class="c"><input type="radio" name="vm" value="cov"> depth map</label></span><span></span></div>
+    <div class="btns"><button id="play" type="button">Run sequence</button></div>
+   </div>
+   <div class="sh">Output (this filter)</div>
+   <div class="sc"><table class="kv">
+    <tr><td>Gap fraction</td><td id="dGap">-</td></tr>
+    <tr><td>Mean depth</td><td id="dDep">-</td></tr>
+    <tr><td>Noise vs single exposure</td><td id="dNoi">-</td></tr>
+    <tr><td>Integration time</td><td id="dTim">-</td></tr>
+   </table></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>After each exposure (60 s up to 15 min) the spacecraft slews slightly and repeats the same exposure.</li>
+    <li>3 to 9 pointings per field. Each shift moves the chip gaps onto sky another SCA already covered.</li>
+    <li>Overlap means most of the field is observed more than once: deeper, lower noise.</li>
+    <li>Cost is linear: 9 pointings = 9× the time.</li>
+    <li>Gap width and dither offsets here are exaggerated / illustrative, not the flight pattern.</li>
+   </ul></div>
+  </div>
+
+  <div class="pane" id="p2" hidden>
+   <div class="sh">Filter wheel</div>
+   <div class="sc"><table class="ft">
+    <thead><tr><th></th><th>Filter</th><th>Band</th><th>µm</th><th>0.4 – 2.4 µm</th></tr></thead>
+    <tbody id="frows"></tbody></table>
+    <p class="mu" style="margin-top:6px;font-size:13px">Checkbox = include in composite. Click name to view. Ranges approx. (STScI).</p>
+    <p id="fd" style="margin:0"></p>
+   </div>
+   <div class="sh">Output (all filters)</div>
+   <div class="sc"><table class="kv">
+    <tr><td>Exposures</td><td class="v-sn">-</td></tr>
+    <tr><td>Pixels read</td><td class="v-px">-</td></tr>
+    <tr><td>Integration time</td><td class="v-tm">-</td></tr>
+   </table></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>Filter wheel sets the bandpass. One filter per fully dithered image.</li>
+    <li>8 imaging filters: 1 reaching into the visible, 7 infrared.</li>
+    <li>Dust extinction falls off with wavelength. Compare F062 and F213 around the cloud: embedded stars only show up at the long end.</li>
+   </ul></div>
+  </div>
+
+  <div class="pane" id="p3" hidden>
+   <div class="sh">Parameters</div>
+   <div class="sc">
+    <label class="c"><input type="checkbox" id="corr"> Apply astrometric correction</label>
+    <div class="f"><label for="amp">Exaggeration</label><input type="range" id="amp" min="1" max="40" step="1" value="20"><output id="ampo">×20</output></div>
+   </div>
+   <div class="sh">Output</div>
+   <div class="sc"><table class="kv">
+    <tr><td>Max offset between pointings</td><td id="aW">-</td></tr>
+    <tr><td>Pointings stacked</td><td id="aN">-</td></tr>
+   </table></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>Small optical distortions across the wide field. A star lands on a different part of the array in each pointing, so its measured position shifts.</li>
+    <li>Uncorrected stack: stars split into multiple dots (one colour per pointing here).</li>
+    <li>Correction: solve for the distortion using reference stars, resample every exposure onto one common sky grid, then combine.</li>
+    <li>Left: distortion vectors over the 18 SCAs. Right: zoom on the outlined corner.</li>
+   </ul></div>
+  </div>
+
+  <div class="pane" id="p4" hidden>
+   <div class="sh">Color mapping</div>
+   <div class="sc">
+    <label class="c"><input type="radio" name="cm" value="ch"> Chromatic (longest λ = red, shortest = blue)</label>
+    <label class="c"><input type="radio" name="cm" value="rev"> Reversed</label>
+    <label class="c"><input type="radio" name="cm" value="gray"> Grayscale</label>
+    <label class="c"><input type="radio" name="cm" value="custom"> Custom (pick below)</label>
+   </div>
+   <div class="sh">Channels</div>
+   <div class="sc"><div id="tiles"></div></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>Every filter comes down as a grayscale frame. Infrared has no natural colour.</li>
+    <li>A person assigns colours. Usual convention keeps the order our eyes use: longer wavelengths redder, shorter bluer.</li>
+    <li>Combined, each colour still carries information about that band.</li>
+   </ul></div>
+  </div>
+
+  <div class="pane" id="p5" hidden>
+   <div class="sh">Exposure matrix (filter × pointing)</div>
+   <div class="sc"><div id="g72"></div><div class="btns"><button id="build" type="button">Build composite</button></div></div>
+   <div class="sh">Totals</div>
+   <div class="sc"><table class="kv">
+    <tr><td>Exposures</td><td class="v-sn">-</td></tr>
+    <tr><td>Pixels read</td><td class="v-px">-</td></tr>
+    <tr><td>Integration time (excl. slews)</td><td class="v-tm">-</td></tr>
+    <tr><td>Raw size (16-bit, uncompressed)</td><td class="v-gb">-</td></tr>
+   </table></div>
+   <div class="sh">Notes</div>
+   <div class="sc notes"><ul>
+    <li>Max case: 8 filters × 9 pointings = 72 exposures of ~300 MP each for one final image.</li>
+    <li>Slews and filter changes not counted. Downlink budget is ~1.4 TB/day.</li>
+    <li>Real images: <a href="https://science.nasa.gov/mission/roman-space-telescope/first-images/">NASA first-images page</a>.</li>
+   </ul></div>
+  </div>
+
+  <div class="sh">Log</div>
+  <div id="log" aria-live="polite"></div>
+ </aside>
+</div>
+
+<div class="ref">
+ <h2>Mission reference (as of 2026-12-13)</h2>
+ <table class="rt stack">
+  <thead><tr><th>Item</th><th>Value</th><th>Source</th></tr></thead>
+  <tbody>
+   <tr><td>Launch</td><td>2026-08-30, SpaceX Falcon Heavy, LC-39A, Kennedy Space Center</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/roman-launch/">NASA</a></td></tr>
+   <tr><td>First images</td><td>2026-12-07. 7 images incl. Carina Nebula (~1.3 billion px, ~2.5 million stars) and a Galactic center mosaic from 28 fields</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/first-images/">NASA</a>, <a href="https://www.npr.org/2026/12/07/nx-s1-6062505/nasa-roman-space-telescope-first-seven-images-cosmos">NPR</a></td></tr>
+   <tr><td>Orbit</td><td>Sun–Earth L2, ~1.5 million km (~1 million mi)</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/roman-observatory/">NASA</a></td></tr>
+   <tr><td>Primary mirror</td><td>2.4 m (same as Hubble)</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/roman-observatory/">NASA</a></td></tr>
+   <tr><td>WFI field</td><td>0.8° × 0.4° footprint, 0.281 deg² excl. gaps; &gt;100× Hubble</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/wfi-technical">NASA WFI</a></td></tr>
+   <tr><td>Filters</td><td>F062 F087 F106 F129 F146 F158 F184 F213</td><td><a href="https://www.stsci.edu/roman/observatory">STScI</a></td></tr>
+   <tr><td>Downlink</td><td>~1.4 TB/day, Ka-band up to 500 Mbps; stations in New Mexico, Japan, Western Australia</td><td><a href="https://science.nasa.gov/mission/roman-space-telescope/communications/">NASA</a></td></tr>
+   <tr><td>Mission length</td><td>5 yr prime, possible 5 yr extension</td><td><a href="https://www.esa.int/Science_Exploration/Space_Science/Roman_factsheet">ESA</a></td></tr>
+   <tr><td>Core surveys</td><td>High Latitude Wide Area; High Latitude Time Domain; Galactic Bulge Time Domain. Plus Coronagraph Instrument (tech demo)</td><td><a href="https://www.stsci.edu/roman">STScI</a></td></tr>
+   <tr><td>Namesake</td><td>Nancy Grace Roman, NASA's first Chief of Astronomy, often called the "mother of Hubble"</td><td><a href="https://en.wikipedia.org/wiki/Nancy_Grace_Roman_Space_Telescope">Wikipedia</a></td></tr>
+   <tr><td>Pipeline overview</td><td>Detectors, dithering, filters, astrometric correction, colour</td><td><a href="https://www.youtube.com/watch?v=GB_EynVOCmg">NASA video</a></td></tr>
+  </tbody>
+ </table>
+ <p class="foot">Sky, gap widths, dither offsets and distortion in the viewer are simulated for illustration. Not Roman data.</p>
+</div>
+
+<script>
+{
+const W=1000,H=600,L=W*H,PIX=301989888;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const R=rng(11),gs=()=>Math.sqrt(-2*Math.log(R()||1e-9))*Math.cos(6.2832*R());
+const F=[
+ {id:'F062',lo:.48,hi:.76,name:'R',gas:1,use:'Reaches into visible red; includes H-alpha. Most affected by dust.'},
+ {id:'F087',lo:.76,hi:.98,name:'Z',gas:.25,use:'Just past visible. Still heavily extincted by dust.'},
+ {id:'F106',lo:.93,hi:1.19,name:'Y',gas:.3,use:'Near-IR, used heavily by the wide-area survey.'},
+ {id:'F129',lo:1.13,hi:1.45,name:'J',gas:.55,use:'Deeper through dust; includes Paschen-beta.'},
+ {id:'F146',lo:.93,hi:2.0,name:'Wide',gas:.45,use:'Very broad, maximum throughput. Used by the Galactic Bulge survey for microlensing.'},
+ {id:'F158',lo:1.38,hi:1.77,name:'H',gas:.3,use:'Cool stars and redshifted galaxies bright; dust mostly transparent.'},
+ {id:'F184',lo:1.68,hi:2.0,name:'F184',gas:.35,use:'Long-wavelength; includes Paschen-alpha.'},
+ {id:'F213',lo:1.95,hi:2.30,name:'Ks',gas:.4,use:'Reddest filter. Best for stars embedded in dust.'}];
+F.forEach(f=>f.c=+f.id.slice(1)/100);
+const NAMES=['sensors','dithering','filters','alignment','color','picture'];
+const S=140,G=14,ST=[34,12,0,0,12,34],X0=45,Y0=59;
+const OFF=[[0,0],[23,19],[-21,38],[44,-17],[-42,-20],[20,-39],[-19,22],[41,35],[-40,-41]];
+const chips=[];for(let c=0;c<6;c++)for(let r=0;r<3;r++)chips.push({n:c*3+r+1,c,r,x:X0+c*(S+G),y:Y0+ST[c]+r*(S+G)});
+const mask=new Uint8Array(L),fp=new Uint8Array(L);
+chips.forEach(k=>{for(let y=k.y;y<k.y+S;y++)for(let x=k.x;x<k.x+S;x++)mask[y*W+x]=1});
+for(let c=0;c<6;c++){const x0=X0+c*(S+G),x1=x0+S+(c<5?G:0),y0=Y0+ST[c],y1=y0+3*S+2*G;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)fp[y*W+x]=1}
+
+const P={step:0,N:3,t:60,fv:5,use:F.map(()=>true),cols:[],cm:'ch',mode:'img',corr:false,amp:20,hover:-1,sky:true,play:0,lit:-1,timer:0,btimer:0};
+const KEY='roman-pipeline-v1';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const k of['N','t','fv','amp','cm'])if(s[k]!=null)P[k]=s[k];if(Array.isArray(s.use)&&s.use.length===8)P.use=s.use;if(Array.isArray(s.cols)&&s.cols.length===8)P.cols=s.cols}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({N:P.N,t:P.t,fv:P.fv,use:P.use,cols:P.cols,amp:P.amp,cm:P.cm}))}catch(e){}}
+const pad=v=>String(v).padStart(2,'0');
+function log(m){const d=new Date(),el=$('#log'),line=document.createElement('div');line.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}  ${m}`;el.append(line);while(el.childElementCount>200)el.firstChild.remove();el.scrollTop=el.scrollHeight}
+
+const hue=h=>[0,8,4].map(n=>{const k=(n+h/30)%12;return .5-.5*Math.max(-1,Math.min(k-3,9-k,1))});
+const toHex=a=>'#'+a.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function chroma(m){P.cm=m;if(m==='custom')return;const all=F.map((f,k)=>k),ks=all.filter(k=>P.use[k]);
+ const set=arr=>arr.forEach((k,i)=>{const t=arr.length>1?i/(arr.length-1):1;P.cols[k]=m==='gray'?'#ffffff':toHex(hue(m==='rev'?240*t:240*(1-t)))});
+ set(all);if(ks.length)set(ks)}
+if(P.cols.length!==8){P.cols=F.map(()=>'#ffffff');chroma(P.cm==='custom'?'ch':P.cm)}
+
+// sky model
+function vnoise(cell,seed){const r=rng(seed),gw=Math.ceil(W/cell)+2,gh=Math.ceil(H/cell)+2,g=new Float32Array(gw*gh).map(()=>r()),o=new Float32Array(L);
+ for(let y=0;y<H;y++){const fy=y/cell,iy=fy|0,ty=fy-iy,sy=ty*ty*(3-2*ty);for(let x=0;x<W;x++){const fx=x/cell,ix=fx|0,tx=fx-ix,sx=tx*tx*(3-2*tx),i=iy*gw+ix,a=g[i],b=g[i+1],c=g[i+gw],d=g[i+gw+1];o[y*W+x]=a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy}}return o}
+function fbm(seed){const o=new Float32Array(L);let amp=1,tot=0;[170,85,42,21,10].forEach((cell,i)=>{const n=vnoise(cell,seed+i*31);for(let j=0;j<L;j++)o[j]+=n[j]*amp;tot+=amp;amp*=.55});for(let j=0;j<L;j++)o[j]/=tot;return o}
+const planck=(l,T)=>1/(l**5*(Math.exp(14388/(l*T))-1));
+let D,E,imgs=[],stars=[],noise;
+function stamp(img,x,y,f,s,halo){const r=Math.ceil(s*(halo?7:3.5)),xi=x|0,yi=y|0,k=1/(2*s*s),k2=k/9;
+ for(let dy=-r;dy<=r;dy++){const yy=yi+dy;if(yy<0||yy>=H)continue;for(let dx=-r;dx<=r;dx++){const xx=xi+dx;if(xx<0||xx>=W)continue;const d2=(xx+.5-x)**2+(yy+.5-y)**2;img[yy*W+xx]+=f*(Math.exp(-d2*k)+(halo?.04*Math.exp(-d2*k2):0))}}
+ if(halo)for(const a of[.26,1.31,2.36]){const c=Math.cos(a),sn=Math.sin(a);for(let t=-46;t<=46;t++){const xx=Math.round(x+t*c),yy=Math.round(y+t*sn);if(xx>=0&&xx<W&&yy>=0&&yy<H)img[yy*W+xx]+=f*.07*Math.exp(-Math.abs(t)/(6*s))}}}
+function gstamp(img,g,f,s){const r=Math.ceil(g.a*4+s*3),c=Math.cos(g.th),sn=Math.sin(g.th),xi=g.x|0,yi=g.y|0;
+ for(let dy=-r;dy<=r;dy++){const yy=yi+dy;if(yy<0||yy>=H)continue;for(let dx=-r;dx<=r;dx++){const xx=xi+dx;if(xx<0||xx>=W)continue;
+  const u=(dx*c+dy*sn)/g.a,v=(-dx*sn+dy*c)/(g.a*g.q),rr=Math.sqrt(u*u+v*v);let p=Math.exp(-rr*1.7);
+  if(g.big)p*=1+.6*Math.sin(2*Math.atan2(v,u)-4*Math.log(rr+.25));
+  img[yy*W+xx]+=f*(p*.5+.9*Math.exp(-(dx*dx+dy*dy)/(2*s*s)))}}}
+function build(){
+ const n1=fbm(3),n2=fbm(9);D=new Float32Array(L);E=new Float32Array(L);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x,e1=Math.exp(-(((x-430)/330)**2+((y-300)/210)**2)),e2=Math.exp(-(((x-500)/270)**2+((y-290)/175)**2));
+  D[j]=Math.min(1,Math.max(0,(n1[j]-.42)*3.2))*e1;E[j]=Math.max(0,(n2[j]-.3)*1.7)*e2}
+ for(let i=0;i<3400;i++)stars.push({x:R()*W,y:R()*H,T:3000*10**(.85*R()**2),f:Math.min(4,.025/(R()+.015)**1.15),b:R()<.65?1:0});
+ for(let i=0;i<450;i++)stars.push({x:470+gs()*50,y:305+gs()*38,T:R()<.3?15000+R()*15000:3200+R()*2500,f:Math.min(4,.04/(R()+.02)**1.1),b:1.8});
+ const gal=[];for(let i=0;i<90;i++){const big=i<4;gal.push({big,x:big?[150,880,820,250][i]:R()*W,y:big?[140,470,140,500][i]:R()*H,a:big?12+R()*8:2+R()*6,q:big?.55+R()*.4:.3+R()*.7,th:R()*3.14,f:big?.35:.05+R()*.15,s:R()<.6?.9:-.4})}
+ F.forEach((f,k)=>{const l=f.c,img=new Float32Array(L),ex=(.55/l)**1.7,sg=.55+.5*l,dw=f.id==='F146'?1.6:1;
+  for(let j=0;j<L;j++)img[j]=.004+E[j]*.22*f.gas*Math.exp(-3*D[j]*ex)+D[j]*.025*l/2.2;
+  for(const s of stars){const j=(s.y|0)*W+(s.x|0),fl=s.f*l*l*planck(l,s.T)/planck(1,s.T)*Math.exp(-7*s.b*D[j]*ex)*dw;if(f.id==='F158')s.h=fl;if(fl>.002)stamp(img,s.x,s.y,fl,sg,fl>1)}
+  for(const g of gal){const j=(g.y|0)*W+(g.x|0);gstamp(img,g,g.f*l**g.s*Math.exp(-7*D[j]*ex)*dw,sg)}
+  imgs[k]=img});
+ noise=new Float32Array(L);for(let j=0;j<L;j++)noise[j]=gs();
+ return gal.length}
+
+// pipeline
+const covC={};
+function cover(N){if(covC[N])return covC[N];const c=new Uint8Array(L);for(let k=0;k<N;k++){const[dx,dy]=OFF[k];for(let y=0;y<H;y++){const yy=y-dy;if(yy<0||yy>=H)continue;const o=y*W,ro=yy*W;for(let x=0;x<W;x++){const xx=x-dx;if(xx>=0&&xx<W&&mask[ro+xx])c[o+x]++}}}return covC[N]=c}
+const AS=Math.asinh(2/.025),st=v=>v<=0?0:Math.min(1,Math.asinh(v/.025)/AS),sig=t=>.03*Math.sqrt(60/t);
+const mC=new Map();
+function mono(k,N,t){const key=k+'|'+N+'|'+t;if(mC.has(key))return mC.get(key);if(mC.size>60)mC.clear();
+ const img=imgs[k],c=cover(N),s=sig(t),o=new Float32Array(L),sh=(k*104729+N*7919)%L;
+ for(let j=0;j<L;j++){const n=c[j];o[j]=n?st(img[j]+noise[(j+sh)%L]*s/Math.sqrt(n)):-1}
+ mC.set(key,o);return o}
+const out=new Uint8ClampedArray(L*4),GAP=[38,40,46];
+function grayRGBA(m){for(let j=0,i=0;j<L;j++,i+=4){const v=m[j];if(v<0){out[i]=GAP[0];out[i+1]=GAP[1];out[i+2]=GAP[2]}else out[i]=out[i+1]=out[i+2]=v*255;out[i+3]=255}return out}
+const CC=[GAP,[40,62,140],[44,98,190],[40,140,210],[70,180,200],[140,205,170],[215,215,130],[250,180,90],[255,130,70],[255,90,60]];
+function covRGBA(N){const c=cover(N);for(let j=0,i=0;j<L;j++,i+=4){const q=CC[c[j]];out[i]=q[0];out[i+1]=q[1];out[i+2]=q[2];out[i+3]=255}return out}
+function blankRGBA(){for(let i=0;i<L*4;i+=4){out[i]=10;out[i+1]=11;out[i+2]=13;out[i+3]=255}return out}
+function compRGBA(list,t){const a=new Float32Array(L*3),w=[0,0,0];
+ for(const o of list){const m=mono(o.k,o.N,t),[r,g,b]=hex(o.col);w[0]+=r;w[1]+=g;w[2]+=b;for(let j=0,i=0;j<L;j++,i+=3){const v=m[j];if(v>0){a[i]+=v*r;a[i+1]+=v*g;a[i+2]+=v*b}}}
+ const inv=w.map(x=>x>0?255/x:0);
+ for(let j=0,i=0,p=0;j<L;j++,i+=3,p+=4){out[p]=a[i]*inv[0];out[p+1]=a[i+1]*inv[1];out[p+2]=a[i+2]*inv[2];out[p+3]=255}return out}
+function list(lim){const ks=F.map((f,k)=>k).filter(k=>P.use[k]);if(lim==null||lim<0)return ks.map(k=>({k,N:P.N,col:P.cols[k]}));
+ const r=[];ks.forEach((k,i)=>{const n=Math.min(P.N,lim-i*P.N);if(n>0)r.push({k,N:n,col:P.cols[k]})});return r}
+const C0=[500,300];
+function dist(x,y){const vx=x-C0[0],vy=y-C0[1],q=.004*P.amp*(vx*vx+vy*vy)/250000;return[vx*q,vy*q]}
+
+// drawing
+const SYS='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const cv=$('#cv'),cx=cv.getContext('2d'),buf=document.createElement('canvas');buf.width=W;buf.height=H;
+const bx=buf.getContext('2d'),idata=bx.createImageData(W,H);
+const dpr=()=>window.devicePixelRatio||1;
+function setBase(rgba){idata.data.set(rgba);bx.putImageData(idata,0,0)}
+function fit(){const w=Math.round(cv.clientWidth*dpr());if(w&&cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W)}}
+function tag(t,x0,y0){const d=dpr(),fs=13*d;cx.font=`${fs}px ${SYS}`;cx.textBaseline='middle';const w=cx.measureText(t).width,x=x0??6*d,y=y0??6*d;
+ cx.fillStyle='rgba(0,0,0,.65)';cx.fillRect(x,y,w+10*d,fs+8*d);cx.fillStyle='#dcdcde';cx.fillText(t,x+5*d,y+(fs+8*d)/2)}
+function outl(o,col,lw,num){const k=cv.width/W,d=dpr();cx.strokeStyle=col;cx.lineWidth=lw*d;
+ chips.forEach((c,i)=>{const x=(c.x+o[0])*k,y=(c.y+o[1])*k;
+  if(P.step===0&&i===P.hover){cx.fillStyle='rgba(59,120,216,.3)';cx.fillRect(x,y,S*k,S*k)}
+  cx.strokeRect(x,y,S*k,S*k);
+  if(num){cx.fillStyle='rgba(220,220,222,.85)';cx.font=`${Math.max(13*d,13*k)}px ${SYS}`;cx.textBaseline='top';cx.fillText(c.n,x+5*k,y+5*k)}})}
+function chipsFill(){const k=cv.width/W;chips.forEach(c=>{const g=cx.createLinearGradient(c.x*k,c.y*k,(c.x+S)*k,(c.y+S)*k);g.addColorStop(0,'#3a3640');g.addColorStop(.55,'#1d1c22');g.addColorStop(1,'#40384a');cx.fillStyle=g;cx.fillRect(c.x*k,c.y*k,S*k,S*k)})}
+const tsec=t=>t+' s';
+function render(full=true){fit();if(!imgs.length)return;const s=P.step;
+ if(s===3){drawAlign();return}
+ if(full){let rgba;const n=P.play||P.N;
+  if(s===0)rgba=P.sky?grayRGBA(mono(P.fv,1,P.t)):blankRGBA();
+  else if(s===1)rgba=P.mode==='cov'?covRGBA(n):grayRGBA(mono(P.fv,n,P.t));
+  else if(s===2)rgba=grayRGBA(mono(P.fv,P.N,P.t));
+  else rgba=compRGBA(list(s===5?P.lit:-1),P.t);
+  setBase(rgba)}
+ cx.drawImage(buf,0,0,cv.width,cv.height);
+ const f=F[P.fv];
+ if(s===0){if(!P.sky)chipsFill();outl([0,0],P.sky?'rgba(224,96,58,.8)':'#5a5d6a',1,true);tag(P.sky?`${f.id}  N=1  t=${tsec(P.t)}`:'WFI focal plane, 18 SCAs')}
+ else if(s===1){const n=P.play||P.N;for(let i=0;i<n;i++){const cur=P.play&&i===n-1;outl(OFF[i],cur?'rgba(224,96,58,.95)':'rgba(220,220,222,.15)',cur?2:1,false)}
+  tag(`${f.id}  N=${n}  t=${tsec(P.t)}${P.mode==='cov'?'  depth map':''}`)}
+ else if(s===2)tag(`${f.id} (${f.name})  ${f.lo}-${f.hi} µm  N=${P.N}`);
+ else if(s===4)tag(`composite  ${list().length} filters  map=${P.cm}`);
+ else{const tot=list().length*P.N;tag(P.lit<0?`composite  ${tot}/${tot} exposures`:`composite  ${P.lit}/${tot} exposures`)}}
+function drawAlign(){const w=cv.width,h=cv.height,d=dpr();cx.fillStyle='#0b0c0e';cx.fillRect(0,0,w,h);
+ const mw=w*.37,sc=mw/W,ox=w*.015,oy=(h-H*sc)/2;
+ cx.lineWidth=d;cx.strokeStyle='rgba(154,155,162,.5)';chips.forEach(c=>cx.strokeRect(ox+c.x*sc,oy+c.y*sc,S*sc,S*sc));
+ cx.strokeStyle=P.corr?'#3b78d8':'#e0603a';cx.fillStyle=cx.strokeStyle;cx.lineWidth=1.2*d;
+ for(let y=80;y<=520;y+=40)for(let x=70;x<=930;x+=43){const[dx,dy]=P.corr?[0,0]:dist(x,y),X=ox+x*sc,Y=oy+y*sc;cx.beginPath();cx.arc(X,Y,1.2*d,0,6.3);cx.fill();cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X+dx*sc,Y+dy*sc);cx.stroke()}
+ const cr={x:790,y:70,w:190,h:120};cx.strokeStyle='#dcdcde';cx.lineWidth=d;cx.strokeRect(ox+cr.x*sc,oy+cr.y*sc,cr.w*sc,cr.h*sc);
+ let rw=w*.58,zs=rw/cr.w,rh=cr.h*zs;if(rh>h*.86){rh=h*.86;zs=rh/cr.h;rw=cr.w*zs}const rx=w-rw-w*.015,ry=(h-rh)/2+6*d;
+ cx.save();cx.beginPath();cx.rect(rx,ry,rw,rh);cx.clip();cx.fillStyle='#000';cx.fillRect(rx,ry,rw,rh);cx.globalCompositeOperation='lighter';
+ const N=P.N,c0=dist(cr.x+cr.w/2,cr.y+cr.h/2);let worst=0;
+ for(const s of stars){if(s.x<cr.x-25||s.x>cr.x+cr.w+25||s.y<cr.y-25||s.y>cr.y+cr.h+25||!(s.h>.004))continue;
+  const pts=[];for(let k=0;k<N;k++){let x=s.x,y=s.y;if(!P.corr){const[dx,dy]=dist(s.x-OFF[k][0],s.y-OFF[k][1]);x+=dx-c0[0];y+=dy-c0[1]}pts.push([x,y])}
+  for(const p of pts)worst=Math.max(worst,Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1]));
+  const f=Math.min(2,s.h),rad=zs*(2.2+3*Math.sqrt(f)),base=Math.min(1,.7+2*f);
+  pts.forEach((p,k)=>{const col=N===1?[1,1,1]:hue(k/N*360),a=base*(N===1?1:2/N),X=rx+(p[0]-cr.x)*zs,Y=ry+(p[1]-cr.y)*zs,rgb=col.map(v=>Math.round(v*255)).join(','),g=cx.createRadialGradient(X,Y,0,X,Y,rad);
+   g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.35,`rgba(${rgb},${a*.6})`);g.addColorStop(1,`rgba(${rgb},0)`);cx.fillStyle=g;cx.fillRect(X-rad,Y-rad,2*rad,2*rad)})}
+ cx.restore();cx.strokeStyle='#dcdcde';cx.lineWidth=d;cx.strokeRect(rx,ry,rw,rh);
+ tag(P.corr?'distortion: corrected':`distortion vectors ×${P.amp}`,ox,6*d);tag(`zoom  N=${N}  ${P.corr?'corrected':'raw stack'}`,rx,6*d);
+ P.worst=P.corr?0:worst;$('#aW').textContent=P.worst.toFixed(1)+' px';$('#aN').textContent=N}
+
+// panels
+const fmtT=s=>{if(s<3600)return Math.round(s/60)+' min';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h+' h'+(m?' '+m+' min':'')};
+function ledger(){const nf=P.use.filter(Boolean).length,sn=nf*P.N,px=sn*PIX;
+ $$('.v-sn').forEach(e=>e.textContent=`${sn} (${nf} × ${P.N})`);$$('.v-px').forEach(e=>e.textContent=(px/1e9).toFixed(2)+' Gpx');
+ $$('.v-tm').forEach(e=>e.textContent=sn?fmtT(sn*P.t):'0 min');$$('.v-gb').forEach(e=>e.textContent=(px*2/1e9).toFixed(1)+' GB')}
+function dstats(){const c=cover(P.N);let n=0,g=0,sum=0,ns=0;for(let j=0;j<L;j++)if(fp[j]){n++;const v=c[j];if(!v)g++;else{sum+=v;ns+=1/Math.sqrt(v)}}
+ const r={gap:(g/n*100).toFixed(2)+'%',dep:(sum/(n-g)).toFixed(2),noi:(ns/(n-g)).toFixed(3)+'×'};
+ $('#dGap').textContent=r.gap;$('#dDep').textContent=r.dep;$('#dNoi').textContent=r.noi;$('#dTim').textContent=fmtT(P.N*P.t);return r}
+function info(){const c=chips[P.hover];$('#chip').textContent=c?`SCA ${c.n} (col ${c.c+1}, row ${c.r+1})`:'hover to select'}
+function frows(){$('#frows').innerHTML=F.map((f,k)=>`<tr class="${k===P.fv?'sel':''}"><td><input type="checkbox" id="use-${f.id}" data-k="${k}" ${P.use[k]?'checked':''} aria-label="Include ${f.id}"></td><td><button type="button" class="lnk" data-k="${k}">${f.id}</button></td><td>${f.name}</td><td>${f.lo.toFixed(2)}-${f.hi.toFixed(2)}</td><td><div class="trk"><i style="left:${(f.lo-.4)/2*100}%;width:${(f.hi-f.lo)/2*100}%;background:${P.cols[k]}"></i></div></td></tr>`).join('');
+ $('#fd').textContent=`${F[P.fv].id}: ${F[P.fv].use}`;
+ $$('#frows .lnk').forEach(b=>b.onclick=()=>{P.fv=+b.dataset.k;save();frows();render();log(`view ${F[P.fv].id}`)});
+ $$('#frows input').forEach(i=>i.onchange=()=>{const k=+i.dataset.k;P.use[k]=i.checked;chroma(P.cm);save();frows();ledger();log(`${F[k].id} ${i.checked?'included':'excluded'}  (${P.use.filter(Boolean).length} filters)`)})}
+function tiles(){const ks=F.map((f,k)=>k).filter(k=>P.use[k]);
+ $('#tiles').innerHTML=ks.map(k=>`<label class="tile"><canvas width="160" height="96" data-k="${k}"></canvas><div><span>${F[k].id}</span><input type="color" id="col-${F[k].id}" value="${P.cols[k]}" data-k="${k}" aria-label="Colour for ${F[k].id}"></div></label>`).join('')||'<span class="mu">No filters included (see Filters tab).</span>';
+ $$('#tiles canvas').forEach(c=>{setBase(grayRGBA(mono(+c.dataset.k,P.N,P.t)));c.getContext('2d').drawImage(buf,0,0,160,96)});
+ $$('#tiles input').forEach(i=>{i.oninput=()=>{P.cols[+i.dataset.k]=i.value;P.cm='custom';radC();save();render()};i.onchange=()=>log(`${F[+i.dataset.k].id} -> ${i.value}`)})}
+function radC(){$$('input[name=cm]').forEach(r=>r.checked=r.value===P.cm)}
+function grid(){let h='<span></span>'+OFF.map((o,i)=>`<span class="gh">${i+1}</span>`).join(''),n=0;
+ F.forEach((f,k)=>{h+=`<span>${f.id}</span>`;for(let i=0;i<9;i++){const u=P.use[k]&&i<P.N;let on=false;if(u){on=P.lit<0||n<P.lit;n++}h+=`<span class="cell${u?' u':''}${on?' on':''}" style="--c:${P.cols[k]}"></span>`}});$('#g72').innerHTML=h}
+function legend(){const L2=$('#legend');if(P.step===1&&P.mode==='cov')L2.innerHTML='depth 0 '+CC.map((c,i)=>`<i style="background:rgb(${c})" title="${i}"></i>`).join('')+' 9';
+ else if(P.step<=2)L2.innerHTML=`<i style="background:rgb(${GAP})"></i>&nbsp;no data`;else L2.textContent=''}
+
+function stopAll(){if(P.timer){clearInterval(P.timer);P.timer=0;P.play=0}if(P.btimer){clearInterval(P.btimer);P.btimer=0}P.lit=-1;$('#play').textContent='Run sequence';$('#build').textContent='Build composite'}
+const TABS=['Detectors','Dither','Filters','Astrometry','Color','Composite'];
+function go(i,quiet){i=Math.max(0,Math.min(5,i));stopAll();P.step=i;
+ $$('.pane').forEach((p,j)=>p.hidden=j!==i);$$('#steps button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'step':'false'));
+ $('#prev').disabled=i===0;$('#next').textContent=i<5?`Next: ${TABS[i+1]}`:'Back to start';
+ if(location.hash.slice(1)!==NAMES[i])location.hash=NAMES[i];
+ if(i===0)info();if(i===1)dstats();if(i===2)frows();if(i===4){tiles();radC()}if(i===5)grid();
+ ledger();legend();render();clearSB();if(!quiet)log(`tab ${TABS[i].toLowerCase()}`)}
+
+// status bar
+function clearSB(){['sbx','sby','sbs','sbd','sbv'].forEach((id,i)=>$('#'+id).textContent=['x -','y -','SCA -','depth -','value -'][i])}
+function sb(e){const k=cv.clientWidth/W,x=Math.floor(e.offsetX/k),y=Math.floor(e.offsetY/k);if(x<0||y<0||x>=W||y>=H||P.step===3)return null;
+ const j=y*W+x,n=P.step===0?1:(P.play||P.N),ci=chips.findIndex(c=>x>=c.x&&x<c.x+S&&y>=c.y&&y<c.y+S),dep=cover(n)[j];
+ $('#sbx').textContent='x '+String(x).padStart(4);$('#sby').textContent='y '+String(y).padStart(3);
+ $('#sbs').textContent='SCA '+(ci>=0?String(chips[ci].n).padStart(2):' -');$('#sbd').textContent='depth '+dep;
+ $('#sbv').textContent=P.step<=2?`${F[P.fv].id} ${dep?imgs[P.fv][j].toFixed(4):'nan'}`:'value -';return ci}
+
+// controls
+const setN=v=>{P.N=+v;$('#np').value=P.N;$('#npo').textContent=P.N};
+const setT=v=>{P.t=+v;$('#tx').value=P.t;$('#txo').textContent=tsec(P.t)};
+setN(P.N);setT(P.t);$('#amp').value=P.amp;$('#ampo').textContent='×'+P.amp;$('#sky').checked=P.sky;
+const dlog=()=>{const r=dstats();log(`dither N=${P.N} t=${P.t}s  gaps=${r.gap} depth=${r.dep} noise=${r.noi}`)};
+$('#np').oninput=e=>{stopAll();setN(e.target.value);save();dstats();ledger();render()};$('#np').onchange=dlog;
+$('#tx').oninput=e=>{setT(e.target.value);save();dstats();ledger();render()};$('#tx').onchange=dlog;
+$('#sky').onchange=e=>{P.sky=e.target.checked;render();log(`sky overlay ${P.sky?'on':'off'}`)};
+$('#corr').onchange=e=>{P.corr=e.target.checked;render();log(`astrometric correction ${P.corr?'on':'off'}  max offset ${P.worst.toFixed(1)} px`)};
+$('#amp').oninput=e=>{P.amp=+e.target.value;$('#ampo').textContent='×'+P.amp;save();render()};$('#amp').onchange=()=>log(`distortion exaggeration ×${P.amp}  max offset ${P.worst.toFixed(1)} px`);
+$$('input[name=vm]').forEach(r=>r.onchange=()=>{P.mode=r.value;legend();render();log(`view ${P.mode==='cov'?'depth map':'image'}`)});
+$$('input[name=cm]').forEach(r=>r.onchange=()=>{if(r.value==='custom'){P.cm='custom'}else chroma(r.value);save();tiles();render();log(`color map ${P.cm}`)});
+$('#play').onclick=()=>{if(P.timer){stopAll();render();log('sequence stopped');return}P.play=1;$('#play').textContent='Stop';render();log(`pointing 1/${P.N}  offset (0, 0) px`);
+ P.timer=setInterval(()=>{if(P.play>=P.N){stopAll();render();dlog();return}P.play++;const o=OFF[P.play-1];log(`pointing ${P.play}/${P.N}  offset (${o[0]}, ${o[1]}) px`);render()},850)};
+$('#build').onclick=()=>{if(P.btimer){stopAll();grid();render();log('build stopped');return}const tot=list().length*P.N;if(!tot)return;P.lit=0;$('#build').textContent='Stop';grid();render();log(`build start: ${tot} exposures`);const t0=performance.now();
+ P.btimer=setInterval(()=>{P.lit++;if(P.lit>=tot){stopAll();log(`build done: ${tot} exposures, ${(tot*PIX/1e9).toFixed(2)} Gpx, ${((performance.now()-t0)/1000).toFixed(1)} s`)}grid();render()},Math.max(70,6500/tot))};
+$$('#steps button').forEach((b,i)=>b.onclick=()=>go(i));
+$('#prev').onclick=()=>go(P.step-1);$('#next').onclick=()=>go(P.step<5?P.step+1:0);
+$('#fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')go(P.step+1);if(e.key==='ArrowLeft')go(P.step-1)});
+window.addEventListener('hashchange',()=>{const i=NAMES.indexOf(location.hash.slice(1));if(i>=0&&i!==P.step)go(i)});
+const pick=e=>{const ci=sb(e);if(P.step!==0||ci===null)return;if(ci!==P.hover){P.hover=ci;info();render(false)}};
+cv.addEventListener('pointermove',pick);cv.addEventListener('pointerdown',pick);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;clearSB();if(P.step===0&&P.hover>=0){P.hover=-1;info();render(false)}});
+const ro=new ResizeObserver(()=>render(P.step===3||P.step===4));ro.observe(cv);
+
+setTimeout(()=>{const t0=performance.now(),ng=build();$('#load').remove();
+ log(`sky model: ${stars.length} stars, ${ng} galaxies, ${F.length} bands, ${Math.round(performance.now()-t0)} ms`);
+ const i=NAMES.indexOf(location.hash.slice(1));go(i<0?0:i)},30);
+}
+</script>
+</body></html>
