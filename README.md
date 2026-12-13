@@ -57,6 +57,7 @@ If the start files don't work for any reason, just **double-click `index.html`**
 ## Using it
 
 - Click the tabs at the top (**Detectors, Dither, Filters, Astrometry, Color, Composite**), or press the **← →** arrow keys to step through them.
+- **Light mode / Dark mode** (top right) switches the color theme. Your choice is remembered.
 - **Full screen** (top right) is handy when presenting.
 - Move the mouse over the image to read pixel position, detector number, coverage depth and value in the status bar.
 - The **Log** panel records what you've changed.

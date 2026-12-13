@@ -1,31 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roman image pipeline</title>
-<meta name="claude:search" content="An interactive simulator of how the Nancy Grace Roman Space Telescope builds one picture: 18 infrared detectors, dithering to fill chip gaps, eight filters, distortion correction and colour mapping. Adjust parameters in a sidebar, read values in a status bar and log, and watch a simulated star field update. Looks like a plain gray desktop astronomy tool, similar to image viewers such as DS9.">
+<meta name="claude:search" content="An interactive simulator of how the Nancy Grace Roman Space Telescope builds one picture: 18 infrared detectors, dithering to fill chip gaps, eight filters, distortion correction and colour mapping. Adjust parameters in a sidebar, read values in a status bar and log, and watch a simulated star field update. Looks like a plain gray desktop astronomy tool with a light and dark mode, similar to image viewers such as DS9.">
 <style>
-:root{color-scheme:dark;--bg:#1c1d20;--ch:#2a2b2f;--p:#2f3034;--ln:#151618;--hl:#3c3d42;--ink:#dcdcde;--mu:#9a9ba2;--sel:#3b78d8;--ac:#e0603a;--sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:Menlo,Consolas,"DejaVu Sans Mono",monospace}
+:root{color-scheme:dark;--bg:#1c1d20;--ch:#2a2b2f;--p:#2f3034;--ln:#151618;--hl:#3c3d42;--ink:#dcdcde;--mu:#9a9ba2;--sel:#3b78d8;--ac:#e0603a;--sys:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:Menlo,Consolas,"DejaVu Sans Mono",monospace;--b1:#46474d;--b2:#3a3b40;--bh1:#4d4e55;--bh2:#404147;--ba:#333438;--bb:#121315;--tab:#36373c;--vp:#121315;--note:#c4c5ca;--trk:#1b1c1f;--rowsel:#26446f;--tile:#26272b;--cell:#232428;--cellln:#45464c;--logbg:#16171a;--logink:#b9bac0;--rtln:#2c2d31;--link:#7fb0ff}
+:root[data-ui=light]{color-scheme:light;--bg:#e6e6e9;--ch:#f3f3f5;--p:#fbfbfc;--ln:#c2c2c7;--hl:#dedee2;--ink:#1d1d20;--mu:#66666e;--sel:#2f6fd6;--ac:#c9461f;--b1:#ffffff;--b2:#ececef;--bh1:#ffffff;--bh2:#e2e2e6;--ba:#dcdce0;--bb:#b4b4ba;--tab:#f6f6f8;--vp:#d6d6da;--note:#2c2c31;--trk:#ebebef;--rowsel:#d3e3fc;--tile:#f0f0f3;--cell:#e1e1e5;--cellln:#bdbdc3;--logbg:#ffffff;--logink:#3a3a40;--rtln:#e0e0e4;--link:#1f5fc7}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sys);overflow-x:clip}
 p{margin:0 0 8px}
-a{color:#7fb0ff}
+a{color:var(--link)}
 table{border-collapse:collapse;width:100%}
 .tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--ch);border-bottom:1px solid var(--ln);padding:6px 12px}
 .tb b{font-size:14px}
 .tb .mu{font-size:13px}
 .tabs{display:flex;overflow-x:auto;border:1px solid var(--ln);border-radius:4px}
-.tabs button{flex:none;border:0;border-right:1px solid var(--ln);border-radius:0;background:#36373c}
+.tabs button{flex:none;border:0;border-right:1px solid var(--ln);border-radius:0;background:var(--tab)}
 .tabs button:last-child{border-right:0}
 .tabs button[aria-current=step]{background:var(--sel);color:#fff}
 .sp{flex:1}
-button{min-height:30px;padding:0 11px;border:1px solid #121315;border-radius:4px;background:linear-gradient(#46474d,#3a3b40);color:var(--ink);font:13px var(--sys);cursor:pointer}
-button:hover{background:linear-gradient(#4d4e55,#404147)}
-button:active{background:#333438}
+button{min-height:30px;padding:0 11px;border:1px solid var(--bb);border-radius:4px;background:linear-gradient(var(--b1),var(--b2));color:var(--ink);font:13px var(--sys);cursor:pointer}
+button:hover{background:linear-gradient(var(--bh1),var(--bh2))}
+button:active{background:var(--ba)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 400px;border-bottom:1px solid var(--ln)}
 @media(max-width:960px){.app{grid-template-columns:minmax(0,1fr)}}
-.vp{background:#121315;padding:10px;display:flex;flex-direction:column;gap:0}
+.vp{background:var(--vp);padding:10px;display:flex;flex-direction:column;gap:0}
 .cvw{position:relative}
 #cv{display:block;width:100%;aspect-ratio:1000/600;background:#000;border:1px solid #000}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}
@@ -43,7 +44,7 @@ aside{background:var(--p);border-left:1px solid var(--ln)}
 .kv td:last-child{text-align:right}
 .kv tr:last-child td{border-bottom:0}
 .mu{color:var(--mu)}
-.notes{color:#c4c5ca}
+.notes{color:var(--note)}
 .notes ul{margin:0;padding-left:16px}
 .notes li{margin-bottom:4px}
 .f{display:grid;grid-template-columns:120px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:2px 0}
@@ -52,39 +53,40 @@ input[type=range]{width:100%;accent-color:var(--sel)}
 input[type=checkbox],input[type=radio]{accent-color:var(--sel);width:16px;height:16px;margin:0}
 label.c{display:flex;gap:7px;align-items:center;min-height:28px;cursor:pointer}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.trk{position:relative;height:12px;background:#1b1c1f;border:1px solid var(--ln)}
+.trk{position:relative;height:12px;background:var(--trk);border:1px solid var(--ln)}
 .trk i{position:absolute;top:1px;bottom:1px}
 .vis{background:linear-gradient(90deg,#7a3cff,#2f6bff,#22c3c9,#4fd34f,#f2e23a,#ff8a2a,#ff2d2d)}
 .sens td{padding:3px 0}
 .sens td:first-child{width:112px}
 .ft th{text-align:left;font-weight:600;color:var(--mu);font-size:13px;padding:2px 4px;border-bottom:1px solid var(--hl)}
 .ft td{padding:2px 4px;border-bottom:1px solid var(--hl);font-variant-numeric:tabular-nums}
-.ft tr.sel td{background:#26446f}
+.ft tr.sel td{background:var(--rowsel)}
 .ft td:first-child{width:24px}
 .ft td:last-child{width:38%}
 .lnk{background:none;border:0;padding:0 2px;min-height:24px;color:var(--ink);font-weight:600}
 .lnk:hover{background:none;text-decoration:underline}
 #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px}
-.tile{display:grid;gap:2px;font-size:13px;cursor:pointer;background:#26272b;border:1px solid var(--ln);padding:3px}
+.tile{display:grid;gap:2px;font-size:13px;cursor:pointer;background:var(--tile);border:1px solid var(--ln);padding:3px}
 .tile canvas{width:100%;aspect-ratio:5/3;background:#000}
 .tile div{display:flex;justify-content:space-between;align-items:center}
 .tile input{width:34px;height:20px;border:0;padding:0;background:none;cursor:pointer}
 #g72{display:grid;grid-template-columns:42px repeat(9,minmax(0,1fr));gap:2px;font-size:13px;color:var(--mu)}
 #g72 .gh{text-align:center}
-.cell{aspect-ratio:1;background:#232428;opacity:.4}
-.cell.u{opacity:1;outline:1px solid #45464c}
+.cell{aspect-ratio:1;background:var(--cell);opacity:.4}
+.cell.u{opacity:1;outline:1px solid var(--cellln)}
 .cell.on{background:var(--c);outline:0}
-#log{height:150px;overflow:auto;background:#16171a;font:13px/1.5 var(--mono);color:#b9bac0;padding:6px 8px;border-top:1px solid var(--ln)}
+#log{height:150px;overflow:auto;background:var(--logbg);font:13px/1.5 var(--mono);color:var(--logink);padding:6px 8px;border-top:1px solid var(--ln)}
 #log div{white-space:pre-wrap}
 .ref{padding:14px max(12px,2vw) 24px;max-width:1300px}
 .ref h2{font-size:15px;margin:0 0 8px}
 .rt th{text-align:left;color:var(--mu);font-weight:600;font-size:13px;border-bottom:1px solid var(--hl);padding:4px 8px}
-.rt td{border-bottom:1px solid #2c2d31;padding:5px 8px;vertical-align:top}
+.rt td{border-bottom:1px solid var(--rtln);padding:5px 8px;vertical-align:top}
 .rt td:first-child{white-space:nowrap;color:var(--mu)}
 .rt td:last-child{white-space:nowrap}
 .foot{color:var(--mu);font-size:13px;margin-top:12px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--hl)}.stack td{display:flow-root;border:0!important;padding:2px 0!important;padding-inline-start:7em!important;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mu)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{if(localStorage.getItem('roman-pipeline-v1-ui')==='light')document.documentElement.dataset.ui='light'}catch(e){}</script>
 </head><body>
 
 <div class="tb">
@@ -92,6 +94,7 @@ label.c{display:flex;gap:7px;align-items:center;min-height:28px;cursor:pointer}
  <div class="tabs" id="steps"><button type="button">Detectors</button><button type="button">Dither</button><button type="button">Filters</button><button type="button">Astrometry</button><button type="button">Color</button><button type="button">Composite</button></div>
  <span class="sp"></span>
  <span class="mu">simulated data</span>
+ <button id="theme" type="button" aria-pressed="false">Light mode</button>
  <button id="fs" type="button">Full screen</button>
 </div>
 
@@ -461,6 +464,9 @@ $('#build').onclick=()=>{if(P.btimer){stopAll();grid();render();log('build stopp
  P.btimer=setInterval(()=>{P.lit++;if(P.lit>=tot){stopAll();log(`build done: ${tot} exposures, ${(tot*PIX/1e9).toFixed(2)} Gpx, ${((performance.now()-t0)/1000).toFixed(1)} s`)}grid();render()},Math.max(70,6500/tot))};
 $$('#steps button').forEach((b,i)=>b.onclick=()=>go(i));
 $('#prev').onclick=()=>go(P.step-1);$('#next').onclick=()=>go(P.step<5?P.step+1:0);
+const setUI=m=>{document.documentElement.dataset.ui=m;$('#theme').textContent=m==='light'?'Dark mode':'Light mode';$('#theme').setAttribute('aria-pressed',m==='light');try{localStorage.setItem(KEY+'-ui',m)}catch(e){}};
+{let ui='dark';try{ui=localStorage.getItem(KEY+'-ui')||'dark'}catch(e){}setUI(ui)}
+$('#theme').onclick=()=>{const m=document.documentElement.dataset.ui==='light'?'dark':'light';setUI(m);log(`ui theme ${m}`)};
 $('#fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')go(P.step+1);if(e.key==='ArrowLeft')go(P.step-1)});
 window.addEventListener('hashchange',()=>{const i=NAMES.indexOf(location.hash.slice(1));if(i>=0&&i!==P.step)go(i)});
